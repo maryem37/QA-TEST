@@ -11,9 +11,8 @@ def test_admin_login_and_fetch_messages(base_url):
         timeout=10,
     )
     assert login_resp.status_code == 200
-    json_login = login_resp.json()
-    assert "token" in json_login
-    token = json_login["token"]
+    token = login_resp.cookies.get("token")
+    assert token, "Login response does not set a token cookie"
 
     # Step 2: use the token to fetch messages
     messages_resp = requests.get(

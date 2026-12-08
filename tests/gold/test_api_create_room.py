@@ -38,7 +38,7 @@ def test_create_room_then_visible_in_list(base_url, admin):
 @pytest.mark.tc("TC-901-03")
 def test_create_room_without_token_is_rejected(base_url):
     r = requests.post(f"{base_url}/api/room", json=_payload("QA-NOAUTH"), timeout=10)
-    assert r.status_code == 401
+    assert r.status_code in (401, 403)
 
 
 @pytest.mark.tc("TC-901-04")

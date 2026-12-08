@@ -14,15 +14,16 @@ Base URL : http://localhost:8080
 ## POST /api/auth/login
 - Auth : aucune
 - Corps : {"username": "admin", "password": "password"}
-- Succès : 200, JSON {"token": "<chaîne>"} (pas de Set-Cookie)
-- Échec (mauvais mot de passe) : <code observé>
-- Le jeton est ensuite envoyé en cookie `token` (à confirmer)
+- Succès : 200, corps vide et cookie `Set-Cookie: token=<chaîne>; Path=/`
+- Échec (identifiants invalides) : 403, corps vide
+- JSON invalide : 400
+
 ## POST /api/auth/login
 - Auth : aucune
 - Corps : {"username": "admin", "password": "password"}
-- Succès : 200, JSON {"token": "<chaîne>"} (pas de Set-Cookie)
-- Mauvais mot de passe : 401, {"error": "Invalid credentials"}
-- JSON invalide : 500 (voir DEF-001)
+- Succès : 200, corps vide et cookie `Set-Cookie: token=<chaîne>; Path=/`
+- Identifiants invalides : 403, corps vide
+- JSON invalide : 400
 
 ## GET /api/message
 - Auth : cookie `token=<jeton>`
@@ -30,17 +31,17 @@ Base URL : http://localhost:8080
 - Donnée initiale : 1 message (James Dean, "Booking enquiry", non lu)
 
 ## POST /api/auth/login
-- Succès : 200, {"token": "..."}. Le jeton est dans le corps JSON, PAS dans un cookie Set-Cookie.
-- Champs vides ou mauvais identifiants : 401, {"error": "Invalid credentials"}
-- JSON invalide : 500 (voir DEF-001)
+- Succès : 200, corps vide et cookie `Set-Cookie: token=<chaîne>; Path=/`
+- Champs vides ou mauvais identifiants : 403, corps vide
+- JSON invalide : 400
 
 ## GET /api/room
 - roomid (int, 1 à 3) est DIFFÉRENT de roomName (str, "101" à "103").
 - Chambres initiales : roomid 1 / roomName "101" / Single / 100 ; roomid 2 / "102" / Double / 150 ; roomid 3 / "103" / Suite / 225
 ## POST /api/auth/login
-- Succès : 200, {"token": "..."}. Le jeton est dans le corps JSON, PAS dans un cookie Set-Cookie.
-- Champs vides ou mauvais identifiants : 401, {"error": "Invalid credentials"}
-- JSON invalide : 500 (voir DEF-001)
+- Succès : 200, corps vide et cookie `Set-Cookie: token=<chaîne>; Path=/`
+- Champs vides ou mauvais identifiants : 403, corps vide
+- JSON invalide : 400
 
 ## GET /api/room
 - roomid (int, 1 à 3) est DIFFÉRENT de roomName (str, "101" à "103").

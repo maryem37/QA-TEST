@@ -11,8 +11,8 @@ def test_initial_message_is_unread(base_url):
         timeout=10,
     )
     assert login_resp.status_code == 200
-    token = login_resp.json().get("token")
-    assert token, "Login response must contain a token"
+    token = login_resp.cookies.get("token")
+    assert token, "Login response must set a token cookie"
 
     # Step 2: retrieve messages with the obtained token
     msgs_resp = requests.get(

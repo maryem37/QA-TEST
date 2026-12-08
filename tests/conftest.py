@@ -35,7 +35,9 @@ def admin_token(base_url):
         timeout=10,
     )
     assert r.status_code == 200, f"login a échoué: {r.status_code}"
-    return r.json()["token"]
+    token = r.cookies.get("token")
+    assert token, "login réussi sans cookie token"
+    return token
 
 
 @pytest.fixture(scope="session")

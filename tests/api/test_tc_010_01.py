@@ -11,8 +11,8 @@ def test_retrieve_message_list_after_successful_authentication(base_url):
         timeout=10,
     )
     assert login_resp.status_code == 200
-    token = login_resp.json().get("token")
-    assert token, "Login response does not contain a token"
+    token = login_resp.cookies.get("token")
+    assert token, "Login response does not set a token cookie"
 
     # Step 2 – retrieve messages with token in cookie
     msgs_resp = requests.get(

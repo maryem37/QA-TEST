@@ -74,7 +74,8 @@ Règles de conception :
 
 ## Résultats
 
-Dernier run de référence sur `main` (CI verte, 5 jobs) :
+Dernier run de référence réussi avant la mise à jour du sous-module
+`restful-booker-platform` (run 70, CI verte, 5 jobs) :
 
 | Indicateur | Valeur |
 |---|---|
@@ -84,7 +85,7 @@ Dernier run de référence sur `main` (CI verte, 5 jobs) :
 | Score de couverture automatisée | 55,9 % (19 cas automatisés / 34 cas générés) |
 | Tests exécutés | 34 (tests gold inclus) |
 | Réussis / en défaut connu / échoués | 27 / 7 / 0 |
-| Défauts réels documentés | 2 (DEF-001, DEF-002) |
+| Défauts documentés | 2 (DEF-001 résolu, DEF-002 ouvert) |
 | Jira/Xray | 34 tests et 12 Stories, sans doublon après deux exports |
 | Exécution Xray | 19 tests rattachés à un cas : 15 PASSED, 4 FAILED (défaut connu DEF-002) |
 
@@ -351,7 +352,7 @@ La version de l'application est épinglée par le commit du sous-module.
 
 | ID | Description | Tests | Statut |
 |---|---|---|---|
-| DEF-001 | `POST /api/auth/login` avec un JSON invalide renvoie 500 au lieu de 400 | `test_login_invalid_json_returns_400` | ouvert |
+| DEF-001 | `POST /api/auth/login` avec un JSON invalide renvoyait 500 au lieu de 400 | `test_login_invalid_json_returns_400` | résolu après mise à jour du proxy API |
 | DEF-002 | `GET /api/message` répond 200 sans jeton ou avec un jeton invalide (attendu : 401 ou 403) | TC-010-02, TC-010-03, TC-012-02, TC-012-03 et tests gold associés | ouvert |
 | DEF-003 | Suppression d'une chambre en erreur 500 via la passerelle | — | **retiré** (faux positif, voir ci-dessous) |
 
