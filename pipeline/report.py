@@ -30,6 +30,7 @@ def facts() -> dict:
     with_test = [c for c in cases if has_test(c)]
     covered = {c["requirement_id"] for c in with_test}
     uncovered = sorted({c["requirement_id"] for c in cases} - covered)
+    automation_coverage = round(100 * len(with_test) / len(cases), 1) if cases else 0.0
 
     defects: dict[str, dict] = {}
     for r in results:
@@ -48,6 +49,7 @@ def facts() -> dict:
         "cases_api": sum(c["layer"] == "API" for c in cases),
         "cases_ui": sum(c["layer"] == "UI" for c in cases),
         "cases_with_test": len(with_test),
+        "automation_coverage": automation_coverage,
         "requirements_without_test": uncovered,
         "defects": defects,
         "failures": [
@@ -92,6 +94,7 @@ def main() -> None:
         f"| Durée cumulée | {f['duration_s']} s |",
         f"| Cas de test | {f['cases_total']} (API : {f['cases_api']}, UI : {f['cases_ui']}) |",
         f"| Cas avec test automatisé | {f['cases_with_test']} / {f['cases_total']} |",
+        f"| Score de couverture automatisée | {f['automation_coverage']} % |",
         f"| Exigences sans test automatisé | {', '.join(f['requirements_without_test']) or 'aucune'} |",
         "",
         "## Défauts connus",

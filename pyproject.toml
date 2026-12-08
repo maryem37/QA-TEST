@@ -25,5 +25,7 @@ extend-exclude = ["scratch"]
 [dependency-groups]
 dev = [
     "mypy>=2.4.1",
+    "nltk>=3.10.4",
+    "rouge-score>=0.1.2",
     "ruff>=0.17.3",
 ]

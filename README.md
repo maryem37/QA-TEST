@@ -81,6 +81,7 @@ Dernier run de référence sur `main` (CI verte, 5 jobs) :
 | Exigences | 12 (`requirements/`) |
 | Cas de test générés et relus | 34 (API : 15, UI : 19) |
 | Cas avec test automatisé | 19 / 34 (API : 15 sur 15, UI : 4 sur 19) |
+| Score de couverture automatisée | 55,9 % (19 cas automatisés / 34 cas générés) |
 | Tests exécutés | 34 (tests gold inclus) |
 | Réussis / en défaut connu / échoués | 27 / 7 / 0 |
 | Défauts réels documentés | 2 (DEF-001, DEF-002) |
@@ -89,12 +90,35 @@ Dernier run de référence sur `main` (CI verte, 5 jobs) :
 
 Les chiffres du rapport sont recalculés à chaque run (`reports/report.md`, résumé du job).
 
+### Évaluation textuelle du LLM
+
+Lancer `uv run python -m pipeline.evaluate_cases` pour recalculer les scores hors ligne. Cette
+évaluation compare les cas générés du commit `61dc67c` aux cas relus par un humain du commit
+`9e7d616`; elle ne fait aucun appel au fournisseur LLM. Résultats : BLEU-1 44,94, BLEU-4 23,99,
+ROUGE-1 F1 45,12, ROUGE-2 F1 26,69, ROUGE-L F1 36,42 et chrF 42,65 (échelle 0–100).
+31 cas sur 34 sont appariés par ID. Ce sont des mesures de similarité textuelle, pas une preuve
+de justesse; le rapport fournit aussi une remarque sur chaque métrique. Voir
+[docs/metrics.md](docs/metrics.md) pour les limites et la méthode.
+
+La similarité sémantique locale mesurée avec BGE-M3 est de 0,7746 (cosinus moyen sur 31 paires).
+Pour la reproduire, installer Ollama, télécharger une fois le modèle multilingue `bge-m3` avec
+`ollama pull bge-m3`, puis lancer `uv run python -m pipeline.evaluate_cases --semantic`. Les
+textes sont envoyés uniquement à l'API Ollama locale (`localhost`); ce score mesure une
+similarité, pas la justesse des tests.
+
+Le rapport ajoute également les signaux calculables localement : 12/12 exigences ont des cas,
+8/12 ont au moins un test automatisé, 15 tests générés réussissent et 4 sont en `xfail` pour
+DEF-002; le score d'injection de défauts documenté est 1/3. Le taux d'acceptation humaine reste
+à annoter dans `spec/human_acceptance.csv` (`accepted`, `minor_edit`, `major_edit`, `rejected`).
+La similarité sémantique est optionnelle et calculée localement avec `--semantic`.
+
 ## Outils
 
 | Domaine | Outils | État |
 |---|---|---|
 | Environnement | Git/GitHub, Python 3.11, uv, Docker, Docker Compose, Make, VS Code | en place |
 | IA | API Groq (modèle `openai/gpt-oss-120b`), Pydantic, `llm_client.py` | en place |
+| Évaluation sémantique | Ollama local, modèle multilingue BGE-M3 | optionnel (`--semantic`) |
 | Application sous test | restful-booker-platform (sous-module Git) | en place |
 | Gestion de tests | Jira Cloud, Xray Cloud (API REST et GraphQL), `FileBackend` de secours | en place |
 | Tests | pytest, requests, Playwright, ruff | en place |
@@ -419,6 +443,44 @@ l'interface n'ont pas été observés (`spec/ui_notes.md`).
 `ZephyrBackend`, Jenkins (`Jenkinsfile.example`), tests Selenium (comparaison avec Playwright),
 exécution nocturne pour repérer les tests instables, LLM-as-judge pour évaluer la
 pertinence des cas, couverture des exigences REQ-007, 008, 009 et 011, OpenTelemetry.
+
+### Correspondance avec une architecture d'agent de revue IA (L0-L9)
+
+Le modèle ci-dessous décrit un agent de revue de pull request. QA-TEST est aujourd'hui un
+pipeline de génération et d'exécution de tests : certains principes existent déjà, mais les
+agents de revue spécialisés ne sont pas implémentés.
+
+| Niveau | Application à QA-TEST | État |
+|---|---|---|
+| **L0 — Objectif** | Réduire le travail QA manuel : le LLM rédige des cas et du code de test, qu'un humain relit. | En place |
+| **L1 — Spécialistes** | Pydantic valide les cas, les contrôles vérifient le code généré, et les tests API/UI vérifient le comportement. Ce sont des contrôles, pas des agents dédiés à la sécurité, à la qualité, aux tests et à la documentation. | Partiel |
+| **L2 — Entrée et contrat de résultat** | Le LLM reçoit les exigences, les notes API/UI et des tests de référence; les sorties structurées sont validées. Il n'existe pas de contrat commun de « finding » contenant confiance et justification. | Partiel |
+| **L3 — Exécution parallèle** | La CI peut exécuter des travaux indépendants, comme les tests API et UI, en parallèle. Il n'y a pas de fan-out vers plusieurs agents LLM spécialistes. | Partiel |
+| **L4 — Recherche et ancrage** | Les exigences, notes et tests de référence ancrent les prompts. Il n'y a pas de recherche RAG ou d'index vectoriel pour retrouver du code pertinent dans le dépôt. | Partiel |
+| **L5 — Formes des données** | Les cas sont en JSON structuré; les résultats sont en JUnit et les appels LLM en JSONL. BGE-M3 calcule une similarité sémantique, sans stocker d'embeddings pour la recherche. | Fichiers; aucun magasin vectoriel |
+| **L6 — Journal d'événements** | Le journal LLM conserve notamment modèle, version du prompt, tentatives, tokens et durée; JUnit et la CI conservent les résultats. Ces données ne forment pas une trace centralisée avec audit et coûts. | Partiel; OpenTelemetry non réalisé |
+| **L7 — Revue humaine** | Les cas et tests passent par une revue humaine, consignée dans `spec/human_review.md`; `spec/human_acceptance.csv` permet de mesurer l'acceptation. Aucun score de confiance ne route automatiquement les cas aux humains; les décisions d'acceptation sont encore `pending`. | Revue en place; routage non réalisé |
+| **L8 — Fiabilité** | Le client LLM utilise cache, retry/backoff et validation avec réparations limitées; le démarrage CI est retenté et l'export Jira/Xray est idempotent. Aucun circuit breaker dédié n'est présent. | Plusieurs garde-fous en place |
+| **L9 — Bases de données** | Le pipeline utilise surtout Git et des fichiers locaux; Jira/Xray et Groq sont des services externes. Il n'a pas de base relationnelle ni de base vectorielle dédiée, et n'en requiert pas actuellement. | Aucun nouveau stockage requis |
+
+Voir [docs/architecture.md](docs/architecture.md) pour le pipeline existant et
+[docs/metrics.md](docs/metrics.md) pour l'évaluation BGE-M3. Le score sémantique actuel
+(0,7746) évalue la similarité entre cas générés et relus; il ne constitue pas un système de
+recherche dans le code.
+
+### Stockage actuellement utilisé
+
+| Besoin | Outil utilisé | Données conservées |
+|---|---|---|
+| Mémoire / contexte | Fichiers versionnés dans Git (Markdown, JSON, CSV) | Exigences, notes API/UI, cas et décisions de revue; fournis directement au LLM comme contexte. |
+| Cache LLM | Fichiers JSON locaux dans `.cache/llm/` | Réponses réutilisables, indexées par le hash du modèle et du prompt. |
+| Vérité / gestion des tests | Git; Jira/Xray Cloud si configuré, sinon export local par `FileBackend` | Sources du projet dans Git; tests et exigences exportés dans Jira/Xray ou dans des fichiers. |
+| Historique des exécutions | `reports/llm_log.jsonl`, JUnit XML et GitHub Actions | Appels LLM horodatés, métriques d'exécution des tests et résultats CI. |
+| Similarité sémantique | Ollama local avec BGE-M3 (évaluation facultative) | Calcule un score de similarité; les embeddings ne sont pas conservés pour la recherche. |
+
+Le projet n'utilise actuellement ni Qdrant, ni PostgreSQL, ni base de données time-series.
+Les services externes utilisés sont Groq pour les appels LLM et, si configuré, Jira/Xray pour
+la gestion des tests; BGE-M3 tourne localement via Ollama.
 
 ## Licence
 

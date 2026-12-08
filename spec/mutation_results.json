@@ -1,0 +1,17 @@
+[
+  {
+    "id": "bug-000",
+    "description": "GET /room returns 202 instead of 200",
+    "detected": false
+  },
+  {
+    "id": "create-room-status",
+    "description": "Room creation returns 200 instead of 201",
+    "detected": false
+  },
+  {
+    "id": "bug-001",
+    "description": "GET /api/room returns an empty list",
+    "detected": true
+  }
+]
